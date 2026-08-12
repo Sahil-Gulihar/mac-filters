@@ -52,6 +52,15 @@ private let dogManifest = """
     }
 }
 
+@Test func jsonDecoderRejectsUnknownSchemaVersion() {
+    let json = """
+    { "schemaVersion": 2, "id": "x", "name": "X" }
+    """
+    #expect(throws: ManifestError.unsupportedSchemaVersion(found: 2, supported: 1)) {
+        _ = try JSONDecoder().decode(FilterManifest.self, from: Data(json.utf8))
+    }
+}
+
 @Test func rejectsMissingSchemaVersion() {
     let json = """
     { "id": "x", "name": "X" }

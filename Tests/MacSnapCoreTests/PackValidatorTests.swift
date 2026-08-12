@@ -112,6 +112,17 @@ private func makePack(_ files: [String: Int]) throws -> URL {
     }
 }
 
+@Test func rejectsUnreferencedOversizedFile() throws {
+    let limits = PackLimits(maxLayers: 8, maxTextureDimension: 4096, maxPackBytes: 1024)
+    let dir = try makePack(["a.png": 64, "junk.bin": 2048])
+    let m = FilterManifest(
+        id: "x", name: "X",
+        layers: [LayerSpec(image: "a.png", anchor: .faceTop, width: 1)])
+    #expect(throws: ManifestError.packTooLarge(bytes: 64 + 2048, limit: 1024)) {
+        try PackValidator(limits: limits).validate(manifest: m, packDirectory: dir)
+    }
+}
+
 @Test func rejectsNonPNGImage() throws {
     let dir = try makePack([:])
     try Data("not a png".utf8).write(to: dir.appendingPathComponent("a.png"))

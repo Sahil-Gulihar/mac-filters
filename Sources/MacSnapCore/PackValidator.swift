@@ -29,17 +29,10 @@ public struct PackValidator: Sendable {
         var assets = manifest.layers.map(\.image)
         if let lut = manifest.lut { assets.append(lut) }
 
-        var total = 0
-        var counted = Set<String>()
         for asset in assets {
             let url = try resolve(asset, in: packDirectory)
             guard FileManager.default.fileExists(atPath: url.path) else {
                 throw ManifestError.assetMissing(asset)
-            }
-            if counted.insert(asset).inserted {
-                let size = try FileManager.default
-                    .attributesOfItem(atPath: url.path)[.size] as? Int ?? 0
-                total += size
             }
         }
 
@@ -55,6 +48,9 @@ public struct PackValidator: Sendable {
             _ = try CubeLUT.parseFile(at: url)
         }
 
+        // Count every regular file under the pack directory (referenced or
+        // not), each resolved path once. Escaping symlinks are skipped.
+        let total = try packByteSize(of: packDirectory)
         guard total <= limits.maxPackBytes else {
             throw ManifestError.packTooLarge(bytes: total, limit: limits.maxPackBytes)
         }
@@ -70,14 +66,59 @@ public struct PackValidator: Sendable {
         let candidate = packDirectory.appendingPathComponent(relativePath)
             .standardizedFileURL.resolvingSymlinksInPath()
 
-        let rootComponents = root.pathComponents
-        let candidateComponents = candidate.pathComponents
-        guard candidateComponents.count > rootComponents.count,
-              Array(candidateComponents.prefix(rootComponents.count)) == rootComponents
-        else {
+        guard staysInsidePack(candidate, root: root) else {
             throw ManifestError.assetEscapesPack(relativePath)
         }
         return candidate
+    }
+
+    /// Sum of regular-file sizes under `packDirectory`. Paths that escape
+    /// the pack after symlink resolution are skipped; each resolved path
+    /// is counted at most once.
+    private func packByteSize(of packDirectory: URL) throws -> Int {
+        let root = packDirectory.standardizedFileURL.resolvingSymlinksInPath()
+        guard let enumerator = FileManager.default.enumerator(
+            at: root,
+            includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey],
+            options: [.skipsPackageDescendants]
+        ) else {
+            return 0
+        }
+
+        var total = 0
+        var counted = Set<String>()
+        while let item = enumerator.nextObject() as? URL {
+            let resolved = item.standardizedFileURL.resolvingSymlinksInPath()
+            guard staysInsidePack(resolved, root: root) else { continue }
+            guard counted.insert(resolved.path).inserted else { continue }
+
+            do {
+                let values = try resolved.resourceValues(
+                    forKeys: [.isRegularFileKey, .fileSizeKey])
+                guard values.isRegularFile == true else { continue }
+                if let size = values.fileSize {
+                    total += size
+                } else {
+                    let attrs = try FileManager.default
+                        .attributesOfItem(atPath: resolved.path)
+                    total += attrs[.size] as? Int ?? 0
+                }
+            } catch let error as ManifestError {
+                throw error
+            } catch {
+                throw ManifestError.assetMissing(
+                    resolved.path.replacingOccurrences(
+                        of: root.path + "/", with: ""))
+            }
+        }
+        return total
+    }
+
+    private func staysInsidePack(_ candidate: URL, root: URL) -> Bool {
+        let rootComponents = root.pathComponents
+        let candidateComponents = candidate.pathComponents
+        return candidateComponents.count > rootComponents.count
+            && Array(candidateComponents.prefix(rootComponents.count)) == rootComponents
     }
 
     private static let pngMagic = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])

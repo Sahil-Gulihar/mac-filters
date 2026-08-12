@@ -47,6 +47,37 @@ private func fixture(_ name: String) throws -> String {
     #expect(lut.size == 17)
 }
 
+@Test func parsesCRLFIdentityHeader() throws {
+    let text = "TITLE \"Identity 17\"\r\nLUT_3D_SIZE 17\r\nDOMAIN_MIN 0.0 0.0 0.0\r\nDOMAIN_MAX 1.0 1.0 1.0\r\n"
+        + identityBody(17).replacingOccurrences(of: "\n", with: "\r\n")
+    let lut = try CubeLUT.parse(text)
+    #expect(lut.size == 17)
+    #expect(lut.title == "Identity 17")
+    #expect(lut.entries.count == 17 * 17 * 17)
+}
+
+@Test func parsesTabSeparatedSize() throws {
+    let text = "LUT_3D_SIZE\t17\n" + identityBody(17)
+    let lut = try CubeLUT.parse(text)
+    #expect(lut.size == 17)
+}
+
+@Test func acceptsTrailingHashCommentOnEntry() throws {
+    var lines = ["LUT_3D_SIZE 17"]
+    for b in 0..<17 {
+        for g in 0..<17 {
+            for r in 0..<17 {
+                let d = Float(17 - 1)
+                let rgb = "\(Float(r) / d) \(Float(g) / d) \(Float(b) / d)"
+                lines.append(r == 0 && g == 0 && b == 0 ? "\(rgb) # comment" : rgb)
+            }
+        }
+    }
+    let lut = try CubeLUT.parse(lines.joined(separator: "\n"))
+    #expect(lut.entries.count == 17 * 17 * 17)
+    #expect(lut.entries[0] == SIMD3<Float>(0, 0, 0))
+}
+
 @Test func rejectsUnsupportedLatticeSize() {
     let text = "LUT_3D_SIZE 8\n" + identityBody(8)
     #expect(throws: ManifestError.unsupportedLatticeSize(8)) {

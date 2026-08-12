@@ -37,17 +37,23 @@ public struct CubeLUT: Sendable, Equatable {
         var title: String?
         var entries: [SIMD3<Float>] = []
 
-        for rawLine in text.split(separator: "\n", omittingEmptySubsequences: false) {
-            let line = rawLine.trimmingCharacters(in: .whitespaces)
-            if line.isEmpty || line.hasPrefix("#") { continue }
+        // Split on any newline Character (LF, CR, or CRLF grapheme) so
+        // Windows-authored .cube files are not treated as one long line.
+        for rawLine in text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline) {
+            var line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let hash = line.firstIndex(of: "#") {
+                line = String(line[..<hash])
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            if line.isEmpty { continue }
 
-            let parts = line.split(separator: " ", omittingEmptySubsequences: true)
+            let parts = line.split(whereSeparator: \.isWhitespace)
             guard let keyword = parts.first else { continue }
 
             switch keyword {
             case "TITLE":
                 title = line.dropFirst("TITLE".count)
-                    .trimmingCharacters(in: .whitespaces)
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
                     .trimmingCharacters(in: CharacterSet(charactersIn: "\""))
             case "LUT_3D_SIZE":
                 guard parts.count == 2, let n = Int(parts[1]) else {
@@ -101,7 +107,12 @@ public struct CubeLUT: Sendable, Equatable {
     /// Called from `PackValidator` once this type exists. Not used on the
     /// hot path.
     public static func parseFile(at url: URL) throws -> CubeLUT {
-        let text = try String(contentsOf: url, encoding: .utf8)
+        let text: String
+        do {
+            text = try String(contentsOf: url, encoding: .utf8)
+        } catch {
+            throw ManifestError.malformedCube(String(describing: error))
+        }
         return try parse(text)
     }
 

@@ -80,29 +80,30 @@ public struct FilterManifest: Codable, Equatable, Sendable {
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        self.schemaVersion = try c.decode(Int.self, forKey: .schemaVersion)
+        let version = try c.decode(Int.self, forKey: .schemaVersion)
+        guard version == Self.supportedSchemaVersion else {
+            throw ManifestError.unsupportedSchemaVersion(
+                found: version,
+                supported: Self.supportedSchemaVersion
+            )
+        }
+        self.schemaVersion = version
         self.id = try c.decode(String.self, forKey: .id)
         self.name = try c.decode(String.self, forKey: .name)
         self.layers = try c.decodeIfPresent([LayerSpec].self, forKey: .layers) ?? []
         self.lut = try c.decodeIfPresent(String.self, forKey: .lut)
     }
 
-    /// Parses a manifest and enforces the schema version. Structural
-    /// validation that needs the surrounding directory lives in
+    /// Parses a manifest. Schema version is enforced in `init(from:)`.
+    /// Structural validation that needs the surrounding directory lives in
     /// `PackValidator`.
     public static func decode(from data: Data) throws -> FilterManifest {
-        let manifest: FilterManifest
         do {
-            manifest = try JSONDecoder().decode(FilterManifest.self, from: data)
+            return try JSONDecoder().decode(FilterManifest.self, from: data)
+        } catch let error as ManifestError {
+            throw error
         } catch {
             throw ManifestError.malformedJSON(String(describing: error))
         }
-        guard manifest.schemaVersion == supportedSchemaVersion else {
-            throw ManifestError.unsupportedSchemaVersion(
-                found: manifest.schemaVersion,
-                supported: supportedSchemaVersion
-            )
-        }
-        return manifest
     }
 }
