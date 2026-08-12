@@ -50,6 +50,11 @@ public struct PackValidator: Sendable {
             }
         }
 
+        if let lut = manifest.lut {
+            let url = try resolve(lut, in: packDirectory)
+            _ = try CubeLUT.parseFile(at: url)
+        }
+
         guard total <= limits.maxPackBytes else {
             throw ManifestError.packTooLarge(bytes: total, limit: limits.maxPackBytes)
         }
