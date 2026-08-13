@@ -28,3 +28,7 @@ Package.resolved
 
 # Golden-image test failure output
 Tests/**/__Failures__/
+
+# Local design notes and agent working files — keep out of history
+docs/
+.superpowers/

@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "id": "warm",
+  "name": "Warm",
+  "lut": "warm.cube"
+}

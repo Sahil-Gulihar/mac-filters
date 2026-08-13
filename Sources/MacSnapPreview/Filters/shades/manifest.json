@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "shades",
+  "name": "Shades",
+  "layers": [
+    { "image": "glasses.png", "anchor": "eyeCenter", "width": 2.0, "origin": [0.5, 0.50], "rotate": "headRoll" }
+  ]
+}

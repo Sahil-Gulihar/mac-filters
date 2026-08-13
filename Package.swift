@@ -2,10 +2,13 @@
 import PackageDescription
 
 let package = Package(
-    name: "MacSnapCore",
+    name: "MacSnap",
     platforms: [.macOS(.v15)],
     products: [
-        .library(name: "MacSnapCore", targets: ["MacSnapCore"])
+        .library(name: "MacSnapCore", targets: ["MacSnapCore"]),
+        .executable(name: "MacSnap", targets: ["MacSnapApp"]),
+        .executable(name: "MacSnapExtension", targets: ["MacSnapExtension"]),
+        .executable(name: "MacSnapPreview", targets: ["MacSnapPreview"]),
     ],
     dependencies: [
         // Explicit dependency so `swift test` works with Command Line Tools only
@@ -14,6 +17,27 @@ let package = Package(
     ],
     targets: [
         .target(name: "MacSnapCore"),
+        .target(
+            name: "MacSnapPipeline",
+            dependencies: ["MacSnapCore"],
+            resources: [.copy("Filters")]
+        ),
+        .executableTarget(
+            name: "MacSnapApp",
+            dependencies: ["MacSnapCore", "MacSnapPipeline"],
+            exclude: ["Info.plist", "MacSnap.entitlements"]
+        ),
+        .executableTarget(
+            name: "MacSnapExtension",
+            dependencies: ["MacSnapCore", "MacSnapPipeline"],
+            exclude: ["Info.plist", "MacSnapExtension.entitlements"]
+        ),
+        .executableTarget(
+            name: "MacSnapPreview",
+            dependencies: ["MacSnapCore"],
+            exclude: ["Info.plist"],
+            resources: [.copy("Filters")]
+        ),
         .testTarget(
             name: "MacSnapCoreTests",
             dependencies: [
@@ -21,6 +45,6 @@ let package = Package(
                 .product(name: "Testing", package: "swift-testing"),
             ],
             resources: [.copy("Fixtures")]
-        )
+        ),
     ]
 )

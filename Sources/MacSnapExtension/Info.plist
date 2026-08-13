@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleExecutable</key>
+	<string>MacSnapExtension</string>
+	<key>CFBundleIdentifier</key>
+	<string>dev.macsnap.app.camera</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>MacSnap Camera</string>
+	<key>CFBundlePackageType</key>
+	<string>SYSX</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>CMIOExtension</key>
+	<dict>
+		<key>CMIOExtensionMachServiceName</key>
+		<string>dev.macsnap.app.camera</string>
+	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>MacSnap Camera uses your webcam so Zoom, Meet, and FaceTime can see the filtered video.</string>
+	<key>NSSystemExtensionUsageDescription</key>
+	<string>MacSnap provides a virtual camera with face filters.</string>
+</dict>
+</plist>
